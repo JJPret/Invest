@@ -7,10 +7,11 @@ from pydantic import Field
 from api.schema import (
     Candle, Liquidation, LiquidationCoverage, OpenInterest, OrderBook, SettledFunding, Ticker, market_row,
 )
-from .rest import SYMBOL, parse_records as decode_rest_records
+from api.venues.bybit import SYMBOL, VENUE
+
+from .rest import parse_records as decode_rest_records
 from .websocket import decode_liquidations
 
-VENUE = "bybit"
 
 
 class BybitTicker(Ticker):

@@ -1,6 +1,6 @@
 # Bybit data contract
 
-The collector uses public V5 feeds for `BTCUSDT`. The native request `category` is `spot` for spot and `linear` for the USDT perpetual. Both use normalized symbol `BTCUSDT`, stored under `data/bybit/` by default. See the [shared file and Parquet schemas](../README.md).
+The collector uses public V5 feeds for `BTCUSDT`. The native request `category` is `spot` for spot and `linear` for the USDT perpetual. Both use normalized symbol `BTCUSDT`, stored under `data/bybit/` by default. See the [shared file and Parquet schemas](../../../README.md).
 
 ## REST requests and response mapping
 
@@ -64,4 +64,6 @@ The [Pydantic output models](schema.py) cover every processed dataset above. `By
 
 [rest.py](rest.py) configures feeds, HTTP calls, and pagination. [schema.py](schema.py) maps decoded messages into described output models. [websocket.py](websocket.py) handles Bybit subscription messages and sequencing, and [stream.py](stream.py) exposes connection state, samples, and coverage to the collector. Use the shared API transport and price-level helpers. The collector archives and publishes the output.
 
-Keep Bybit's date bounds, sequence reset behavior, and liquidation position-side meaning in this adapter. Use [REST tests](../../tests/test_rest.py) and [stream tests](../../tests/test_websocket.py) when changing it. The adapter currently covers BTCUSDT only. Historical books and liquidation coverage rely on previously captured streams.
+Keep Bybit's date bounds, sequence reset behavior, and liquidation position-side meaning in this adapter. Use [REST tests](../../../../tests/test_rest.py) and [stream tests](../../../../tests/test_websocket.py) when changing it. The adapter currently covers BTCUSDT only. Historical books and liquidation coverage rely on previously captured streams.
+
+The batch history adapter lives under [history/sources/](../../../history/sources/bybit.py). Both adapters use the same [venue REST request functions](../../../venues/bybit.py). See the [historical workflow](../../../HISTORY.md#source-and-data-dictionary) for archive and REST routes.

@@ -23,15 +23,20 @@ def indicator_directory(root, venue):
     return Path(root) / venue / "indicators"
 
 
-def publish(root, records, schema):
+def publish(root, records, schema, *, preserve_existing=False):
     partitions = defaultdict(list)
     for row in records:
         day = row["exchange_timestamp_utc"].astimezone(timezone.utc).date()
         path = partition_path(day, row["exchange"], row["market_type"], row["symbol"], row["dataset"])
         partitions[path].append(row)
     fields = set(schema.names) - {"received_timestamp_utc", "raw_ref"}
+    results = {}
     for path, rows in partitions.items():
-        storage.merge_parquet(Path(root) / path, rows, schema, key="record_id", compare_fields=fields)
+        results[path.parent.name] = storage.merge_parquet(
+            Path(root) / path, rows, schema, key="record_id", compare_fields=fields,
+            preserve_existing=preserve_existing,
+        )
+    return results
 
 
 def feed_pattern(market, dataset, *, venue, symbol):
@@ -44,6 +49,17 @@ def feed_paths(root, market, dataset, *, venue, symbol):
 
 def partition_date(path):
     return date.fromisoformat(path.parent.name)
+
+
+def partition_clocks(root, market, dataset, first_day, last_day, *, venue, symbol, column="exchange_timestamp_utc"):
+    """Read the clocks and keys of complete records without loading their payload columns."""
+    fields = list(dict.fromkeys((column, "exchange_timestamp_utc", "record_id", "complete")))
+    for path in feed_paths(root, market, dataset, venue=venue, symbol=symbol):
+        day = partition_date(path)
+        if first_day <= day <= last_day:
+            rows = storage.read_parquet(path, columns=fields)
+            yield day, [(row[column], row["exchange_timestamp_utc"], row["record_id"])
+                        for row in rows if row["complete"]]
 
 
 def read_feed(db, root, market, dataset, first_day=None, last_day=None, *, venue, symbol, window=None):

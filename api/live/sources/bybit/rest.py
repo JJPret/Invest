@@ -4,14 +4,12 @@ import logging
 import math
 import time
 
-from api.client import request_json
 from api.schema import from_ms
+from api.venues.bybit import BASE_URL, CANDLE_FIELDS, SYMBOL, fetch, page_options, response_code
 
-BASE_URL = "https://api.bybit.com"
 LOG = logging.getLogger(__name__)
-SYMBOL = "BTCUSDT"
 FIELDS = {
-    "candles": ("open", "high", "low", "close", "volume_btc", "turnover_usdt"),
+    "candles": CANDLE_FIELDS,
     "ticker": ("last_price", "mark_price", "index_price", "indicative_funding"),
     "open_interest": ("open_interest_btc",),
     "funding": ("settled_funding",),
@@ -55,29 +53,6 @@ def parse_records(payload, dataset, market, *, source=None):
             continue
         record_id = timestamp // 60_000 if dataset == "ticker" else timestamp
         yield exchange_at, str(record_id), measures
-
-
-def fetch(client, feed, on_response):
-    dataset, market, endpoint, options = feed
-    params = {"category": market, "symbol": SYMBOL, **options}
-    return request_json(
-        client, f"/v5/market/{endpoint}", params,
-        on_response=on_response, response_code=response_code, retry_codes=(10000, 10006, 10016),
-        provider="Bybit", label=f"{market}/{dataset}",
-    )
-
-
-def response_code(payload):
-    return payload.get("retCode") if isinstance(payload, dict) else None
-
-
-def page_options(dataset, lower, upper, cursor):
-    bounds = {"start": lower, "end": upper} if dataset == "candles" else {
-        "startTime": lower, "endTime": upper,
-    }
-    if cursor:
-        bounds["cursor"] = cursor
-    return bounds
 
 
 def next_page(dataset, payload, upper, seen_cursors):

@@ -12,3 +12,5 @@ Tests validate published contracts, collection and indicator behavior, storage c
 Run `.venv/Scripts/python -m pytest` from the repository root. [pytest.ini](../pytest.ini) scopes discovery to this directory. Start with the affected file, then run the full suite. Use real application entry points for integration checks. Prefer focused fixtures over mocks that duplicate implementation details. Cover stable keys, UTC boundaries, and incomplete observations when changing the relevant paths.
 
 The automated suite covers reconnect and liquidation parsing with fixtures. A bounded live check adds evidence about venue availability and subscription behavior. Keep those checks out of the default suite and use a separate [data root](../data/README.md).
+
+Test the historical workflow with `python -m pytest tests/test_history.py`. The suite uses mocked public REST responses, ZIP and tar fixtures, and temporary Parquet roots. See the [history guide](../api/HISTORY.md) for separate live checks.

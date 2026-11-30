@@ -8,6 +8,8 @@ The data root holds exchange observations and generated results. Application cod
 | `<venue>/processed/<market>-<symbol>/<dataset>/<UTC-exchange-date>/records.parquet` | Normalized observations, including receipt time and a relative raw reference. |
 | `<venue>/indicators/live/<UTC-minute-close-date>/records.parquet` | Automatically published minute rows. |
 | `<venue>/indicators/historical.parquet` | Receipt-aware export from available normalized inputs. |
+| `_history/` | Batch source discovery, per-partition manifests, UTC coverage reports, temporary archive staging and changed-day markers. |
+| `<venue>/indicators/backfilled/<UTC-date>/records.parquet` | Retrospective indicators generated for changed history partitions. |
 | `_runs/` | Isolated checks, saved diagnostics, and acceptance artifacts. |
 | `_archive/` | Preserved older layouts and outputs. Older files may retain their original names and schemas. |
 

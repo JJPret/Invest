@@ -81,6 +81,26 @@ class SettledFunding(MarketObservation):
     settled_funding: float = Field(description="Realized funding rate as a decimal fraction.")
 
 
+class HistoricalPriceBar(MarketObservation):
+    """Closed one-minute reference-price bar; exchange time is its opening."""
+
+    dataset: Literal["mark_candles", "index_candles"]
+    open: float
+    high: float
+    low: float
+    close: float
+
+
+class Trade(MarketObservation):
+    """Exchange trade print, with native size and an explicit size unit."""
+
+    dataset: Literal["trades"]
+    price: float
+    size: float
+    size_unit: Literal["BTC", "contracts"]
+    side: Literal["Buy", "Sell"]
+
+
 class PriceLevel(BaseModel):
     """One price and displayed quantity in a book snapshot."""
 

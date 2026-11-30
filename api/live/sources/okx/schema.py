@@ -10,10 +10,8 @@ from api.schema import (
     Candle, IndexPrice, IndicativeFunding, Liquidation, LiquidationCoverage, MarkPrice, OpenInterest,
     OrderBook, SettledFunding, Ticker, from_ms, market_row,
 )
-from .rest import INSTRUMENTS
+from api.venues.okx import INSTRUMENTS, SYMBOL, VENUE
 
-VENUE = "okx"
-SYMBOL = "BTCUSDT"
 LOG = logging.getLogger(__name__)
 FIELDS = {
     "candles": ("open", "high", "low", "close", "volume_btc", "turnover_usdt"),

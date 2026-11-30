@@ -12,14 +12,13 @@ from repo import database
 from repo.market_data import feed_paths, indicator_directory, partition_date, read_feed
 from repo.storage import merge_parquet, write_parquet
 
-from . import PROVIDERS
-from .schema import BUNDLED_QUOTE_FEEDS
+from ..schema import BUNDLED_QUOTE_FEEDS
+from ..venues import VENUES
 
 MINUTE = timedelta(minutes=1)
 FIVE_MINUTES = 5 * MINUTE
 PUBLICATION_GRACE = MINUTE
-VENUES = {provider.VENUE: provider for provider in PROVIDERS}
-VENUE = PROVIDERS[0].VENUE
+VENUE = next(iter(VENUES))
 
 
 class Series:
@@ -86,6 +85,10 @@ def calculate(feeds, *, quote_feeds=BUNDLED_QUOTE_FEEDS, retrospective=False, at
     ticker = Series(feeds["linear", "ticker"], exchange_time)
     separate_quotes = {dataset: Series(feeds.get(("linear", dataset), ()), exchange_time)
                        for dataset in set(quote_feeds.values()) - {"ticker"}}
+    price_bars = {
+        field: {exchange_time(row): row["close"] for row in feeds.get(("linear", dataset), ())}
+        for field, dataset in (("mark_price", "mark_candles"), ("index_price", "index_candles"))
+    } if retrospective else {}
     interest = Series(feeds["linear", "open_interest"], exchange_time)
     funding = Series(feeds["linear", "funding"], exchange_time)
     # Legacy samples may bridge a suspended host or delayed flush.
@@ -124,6 +127,13 @@ def calculate(feeds, *, quote_feeds=BUNDLED_QUOTE_FEEDS, retrospective=False, at
                           for dataset, series in separate_quotes.items()}
         quotes_by_feed["ticker"] = tick
         quotes = {field: quotes_by_feed[dataset].get(field) for field, dataset in quote_feeds.items()}
+        premium = change(tick.get("last_price"), quotes["index_price"])
+        if retrospective:
+            for field, series in price_bars.items():
+                if quotes[field] is None:
+                    quotes[field] = series.get(opening)
+            if premium is None:
+                premium = change(known_bars["linear"].get("close"), price_bars["index_price"].get(opening))
         oi = interest.at(timestamp, 2 * FIVE_MINUTES - timedelta(milliseconds=1), rest_cutoff)
         prior_oi = {}
         if oi:
@@ -138,7 +148,7 @@ def calculate(feeds, *, quote_feeds=BUNDLED_QUOTE_FEEDS, retrospective=False, at
             "decision_timestamp_utc": decision_at,
             # Realized market close for scoring outcomes only.
             "realized_spot_close": bars["spot"].get("close"),
-            "premium": change(tick.get("last_price"), quotes["index_price"]),
+            "premium": premium,
             "perp_last_price": tick.get("last_price"),
             **quotes,
             "ticker_timestamp_utc": tick.get("exchange_timestamp_utc"),
@@ -159,6 +169,12 @@ def calculate(feeds, *, quote_feeds=BUNDLED_QUOTE_FEEDS, retrospective=False, at
             if previous and rest_cutoff is not None and previous["received_timestamp_utc"] > rest_cutoff:
                 previous = {}
             book = books[market].at(timestamp, timedelta(seconds=30), decision_at)
+            if retrospective:
+                archived = books[market].at(timestamp, timedelta(seconds=30))
+                if archived.get("record_id", "").isdecimal() and (
+                    not book or archived["sample_timestamp_utc"] > book["sample_timestamp_utc"]
+                ):
+                    book = archived
             if book and exchange_time(book) > timestamp:
                 book = {}
             metrics = dict(close=bar.get("close"), volume_btc=bar.get("volume_btc"),
@@ -194,6 +210,8 @@ def load_indicators(root, start=None, end=None, *, latest=False, retrospective=F
                 ("linear", "orderbook"), ("linear", "ticker"), ("linear", "open_interest"),
                 ("linear", "funding"), ("linear", "liquidation_coverage"), ("linear", "liquidations")}
         keys.update(("linear", feed) for feed in provider.QUOTE_FEEDS.values())
+        if retrospective:
+            keys.update({("linear", "mark_candles"), ("linear", "index_candles")})
         feeds = {}
         for key in sorted(keys):
             window = None

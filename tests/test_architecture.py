@@ -13,7 +13,7 @@ def test_application_layers_import_in_one_direction():
         "investigate": {"api"},
         "trade": {"api"},
     }
-    storage_callers = {"api/collection.py", "api/indicators.py"}
+    storage_callers = {"api/live/collection.py", "api/indicators/engine.py", "api/history/workflow.py"}
     for layer, dependencies in allowed.items():
         for path in (root / layer).rglob("*.py"):
             modules = set()

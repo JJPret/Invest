@@ -1,6 +1,6 @@
 # OKX data contract
 
-The collector uses public V5 feeds. `BTC-USDT` is spot, and `BTC-USDT-SWAP` is the USDT perpetual. Both become `BTCUSDT` in storage, with market types `spot` and `linear` respectively. The default root for this venue is `data/okx/`. See the [shared file and Parquet schemas](../README.md).
+The collector uses public V5 feeds. `BTC-USDT` is spot, and `BTC-USDT-SWAP` is the USDT perpetual. Both become `BTCUSDT` in storage, with market types `spot` and `linear` respectively. The default root for this venue is `data/okx/`. See the [shared file and Parquet schemas](../../../README.md).
 
 ## REST requests and response mapping
 
@@ -66,4 +66,6 @@ The [Pydantic output models](schema.py) cover every processed dataset above. `Ok
 
 [rest.py](rest.py) configures feeds, pagination, and the instrument metadata lookup. [schema.py](schema.py) defines processed datasets and maps native REST fields. [stream.py](stream.py) handles subscriptions, sequence links, contract conversion, and event normalization. Use shared transport and book helpers and return results through the collector's archive and publication path.
 
-When changing a feed, cover its timestamp and native units in [OKX tests](../../tests/test_okx.py). Add fixtures for contract conversion and sequence resets when changing the stream. The adapter currently covers BTC-USDT and BTC-USDT-SWAP. Open interest uses live snapshots, and liquidation reporting is limited by the exchange feed.
+When changing a feed, cover its timestamp and native units in [OKX tests](../../../../tests/test_okx.py). Add fixtures for contract conversion and sequence resets when changing the stream. The adapter currently covers BTC-USDT and BTC-USDT-SWAP. Open interest uses live snapshots, and liquidation reporting is limited by the exchange feed.
+
+The batch history adapter lives under [history/sources/](../../../history/sources/okx.py). Both adapters use the same [venue REST request functions](../../../venues/okx.py). See the [historical workflow](../../../HISTORY.md#source-and-data-dictionary) for archive and REST routes.

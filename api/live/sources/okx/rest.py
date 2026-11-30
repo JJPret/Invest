@@ -3,11 +3,9 @@
 import time
 from decimal import Decimal
 
-from api.client import http_client, request_json
+from api.client import http_client
+from api.venues.okx import BASE_URL, INSTRUMENTS, SWAP, fetch, response_code
 
-BASE_URL = "https://openapi.okx.com"
-INSTRUMENTS = {"spot": "BTC-USDT", "linear": "BTC-USDT-SWAP"}
-SWAP = {"instType": "SWAP", "instId": INSTRUMENTS["linear"]}
 FEEDS = (
     *(("candles", market, "/api/v5/market/candles", {"instId": instrument, "bar": "1m", "limit": 200}, 60)
       for market, instrument in INSTRUMENTS.items()),
@@ -20,18 +18,6 @@ FEEDS = (
     ("funding", "linear", "/api/v5/public/funding-rate-history", {"instId": SWAP["instId"], "limit": 100}, 60),
 )
 HISTORY_DATASETS = frozenset(("candles", "funding"))
-
-
-def response_code(payload):
-    if isinstance(payload, dict) and str(payload.get("code", "")).isdigit():
-        return int(payload["code"])
-    return None
-
-
-def fetch(client, feed, on_response):
-    dataset, market, path, params = feed
-    return request_json(client, path, params, on_response=on_response, response_code=response_code,
-                        retry_codes=(50011, 50013, 50040), provider="OKX", label=f"{market}/{dataset}")
 
 
 def contract_size(on_response):

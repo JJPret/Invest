@@ -14,9 +14,10 @@ from pydantic import ValidationError
 from repo import database
 from repo.market_data import archive, publish
 
-from . import PROVIDERS, indicators
-from .client import HTTPError, http_client, stream_with_reconnect, utc_now
-from .schema import arrow_schema
+from .. import indicators
+from ..client import HTTPError, http_client, stream_with_reconnect, utc_now
+from ..schema import arrow_schema
+from .sources import PROVIDERS
 
 LOG = logging.getLogger(__name__)
 
@@ -215,7 +216,7 @@ class MarketCollector:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
-                                     epilog="Use 'python -m api indicators --help' for historical exports.")
+                                     epilog="Use 'python -m api history --help' for batch backfill or 'python -m api indicators --help' for exports.")
     parser.add_argument("mode", choices=("all", "rest", "websocket"), default="all", nargs="?")
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--venue", choices=[provider.VENUE for provider in PROVIDERS], action="append",
