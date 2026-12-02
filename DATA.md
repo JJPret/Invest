@@ -1,4 +1,4 @@
-BTC/USDT market data collected from Bybit and OKX:
+BTC/USDT market data collected from Bybit and OKX: 
 
 Spot
 - Prices (1-minute OHLC and last-price quotes, with spot quotes on OKX only)
